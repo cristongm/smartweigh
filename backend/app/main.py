@@ -18,7 +18,7 @@ from .security import admin_only, can_write, create_token, current_user, hash_pa
 app = FastAPI(title="SmartWeigh API", version="1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "https://cristongm.github.io"]
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "https://cristongm.github.io"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
