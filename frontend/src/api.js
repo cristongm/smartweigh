@@ -37,10 +37,10 @@ async function request(path, { method = 'GET', body, params, form, raw } = {}) {
     headers['Content-Type'] = 'application/json'
     payload = JSON.stringify(body)
   }
-  const res = await fetch(`/api${path}${qs(params)}`, { method, headers, body: payload })
+  const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api${path}${qs(params)}`, { method, headers, body: payload })
   if (res.status === 401 && token && !path.startsWith('/auth/login')) {
     setToken(null)
-    window.location.href = '/login'
+    window.location.href = `${import.meta.env.BASE_URL}#/login`
   }
   if (!res.ok) {
     const data = await res.json().catch(() => null)
