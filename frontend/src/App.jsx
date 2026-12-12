@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
+import logo from './assets/logo.png'
 import Login from './pages/Login.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Records from './pages/Records.jsx'
@@ -27,7 +28,7 @@ function Layout() {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <div className="brand">SmartWeigh</div>
+        <div className="brand"><img src={logo} alt="SmartWeigh" /></div>
         <nav>
           {items.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className="nav-item">
@@ -43,7 +44,7 @@ function Layout() {
         </div>
       </aside>
       <header className="topbar">
-        <span className="dot" /> <b>SmartWeigh</b>
+        <img className="topbar-logo" src={logo} alt="SmartWeigh" />
       </header>
       <main className="content">
         <Outlet />

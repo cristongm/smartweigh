@@ -63,8 +63,8 @@ export default function Dashboard() {
                     <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 11 }} allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    <Bar yAxisId="l" dataKey="tons" name="Toneladas" fill="#239b76" radius={[4, 4, 0, 0]} />
-                    <Line yAxisId="r" dataKey="trips" name="Viajes" stroke="#e0a21b" strokeWidth={2} dot={false} />
+                    <Bar yAxisId="l" dataKey="tons" name="Toneladas" fill="var(--accent-text)" radius={[4, 4, 0, 0]} />
+                    <Line yAxisId="r" dataKey="trips" name="Viajes" stroke="var(--dark)" strokeWidth={2} dot={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               )}
@@ -92,7 +92,7 @@ export default function Dashboard() {
                   <XAxis type="number" tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="name" width={70} tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="tons" name="Toneladas" fill="#162e35" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="tons" name="Toneladas" fill="var(--dark2)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

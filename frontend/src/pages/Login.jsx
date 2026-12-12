@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 import { Field } from '../common.jsx'
+import logo from '../assets/logo.png'
 
 export default function Login() {
   const { user, login } = useAuth()
@@ -26,7 +27,7 @@ export default function Login() {
     <div className="login">
       <form className="card grid" onSubmit={submit}>
         <div>
-          <h1>SmartWeigh</h1>
+          <h1><img className="login-logo" src={logo} alt="SmartWeigh" /></h1>
           <small>Gestión inteligente de recolección de residuos</small>
         </div>
         {error && <div className="error">{error}</div>}
