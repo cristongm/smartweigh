@@ -63,11 +63,10 @@ function RoutesPage() {
       fields={[
         { name: 'name', label: 'Nombre', required: true },
         { name: 'sector_id', label: 'Sector', type: 'select', required: true, options: sectors.map((s) => ({ value: s.id, label: s.name })) },
-        { name: 'description', label: 'Descripción' },
         { name: 'status', label: 'Estado', type: 'select', required: true, options: STATUS_OPTIONS, default: 'activo' },
       ]}
       columns={[
-        { key: 'name', label: 'Ruta' }, { key: 'sector_name', label: 'Sector' }, { key: 'description', label: 'Descripción' },
+        { key: 'name', label: 'Ruta' }, { key: 'sector_name', label: 'Sector' },
         { key: 'status', label: 'Estado', render: (r) => statusBadge(r.status) },
       ]}
     />
