@@ -9,6 +9,27 @@ from .security import hash_password
 
 
 def seed(db: Session):
+    capacity_migration = "demo_vehicle_capacity_10500"
+    if db.get(models.Setting, capacity_migration) is None:
+        seed_capacities = {"AB-1234": 2000, "CD-5678": 2500, "EF-9012": 1800}
+        vehicles = db.scalars(
+            select(models.Vehicle).where(models.Vehicle.plate.in_(seed_capacities))
+        )
+        for vehicle in vehicles:
+            if vehicle.capacity_kg == seed_capacities[vehicle.plate]:
+                vehicle.capacity_kg = 10500
+        db.add(models.Setting(key=capacity_migration, value="true"))
+        db.commit()
+
+    limit_migration = "vehicle_capacity_max_10500"
+    if db.get(models.Setting, limit_migration) is None:
+        for vehicle in db.scalars(
+            select(models.Vehicle).where(models.Vehicle.capacity_kg > 10500)
+        ):
+            vehicle.capacity_kg = 10500
+        db.add(models.Setting(key=limit_migration, value="true"))
+        db.commit()
+
     if db.scalar(select(models.User.id).limit(1)):
         return
     rnd = random.Random(7)
@@ -19,9 +40,9 @@ def seed(db: Session):
         models.User(username="consulta", name="Consulta", role="consulta", hashed_password=hash_password("consulta123")),
     ])
     vehicles = [
-        models.Vehicle(plate="AB-1234", name="Camión 01", type="Compactador", capacity_kg=2000),
-        models.Vehicle(plate="CD-5678", name="Camión 02", type="Compactador", capacity_kg=2500),
-        models.Vehicle(plate="EF-9012", name="Camión 03", type="Camión tolva", capacity_kg=1800),
+        models.Vehicle(plate="AB-1234", name="Camión 01", type="Compactador", capacity_kg=10500),
+        models.Vehicle(plate="CD-5678", name="Camión 02", type="Compactador", capacity_kg=10500),
+        models.Vehicle(plate="EF-9012", name="Camión 03", type="Camión tolva", capacity_kg=10500),
     ]
     drivers = [
         models.Driver(name="Juan Pérez", identifier="11.111.111-1"),

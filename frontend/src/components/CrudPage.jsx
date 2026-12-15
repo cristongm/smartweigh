@@ -118,7 +118,7 @@ function EditModal({ title, resource, fields, initial, onClose, onSaved }) {
             ) : (
               <input
                 type={f.type || 'text'} required={f.required} step={f.type === 'number' ? 'any' : undefined}
-                min={f.type === 'number' ? 0 : undefined} placeholder={f.placeholder}
+                min={f.type === 'number' ? 0 : undefined} max={f.max} placeholder={f.placeholder}
                 value={form[f.name] ?? ''} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
               />
             )}

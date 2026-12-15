@@ -15,7 +15,7 @@ class VehicleIn(BaseModel):
     plate: str = Field(min_length=1, max_length=20)
     name: str = ""
     type: str = "Camión"
-    capacity_kg: float = Field(gt=0)
+    capacity_kg: float = Field(default=10500, gt=0, le=10500)
     status: Status = "activo"
 
 

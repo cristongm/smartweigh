@@ -10,7 +10,7 @@ export const Vehicles = () => (
       { name: 'name', label: 'Nombre', placeholder: 'Camión 01' },
       { name: 'plate', label: 'Patente', required: true },
       { name: 'type', label: 'Tipo', default: 'Camión' },
-      { name: 'capacity_kg', label: 'Capacidad (kg)', type: 'number', required: true },
+      { name: 'capacity_kg', label: 'Capacidad (kg)', type: 'number', required: true, default: 10500, max: 10500 },
       { name: 'status', label: 'Estado', type: 'select', required: true, options: STATUS_OPTIONS, default: 'activo' },
     ]}
     columns={[

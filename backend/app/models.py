@@ -22,7 +22,7 @@ class Vehicle(Base):
     plate: Mapped[str] = mapped_column(String(20), unique=True)
     name: Mapped[str] = mapped_column(String(60), default="")
     type: Mapped[str] = mapped_column(String(60), default="Camión")
-    capacity_kg: Mapped[float] = mapped_column(Float)
+    capacity_kg: Mapped[float] = mapped_column(Float, default=10500)
     status: Mapped[str] = mapped_column(String(20), default="activo")
 
 
