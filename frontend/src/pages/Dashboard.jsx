@@ -70,7 +70,7 @@ export default function Dashboard() {
               )}
             </div>
             <div className="card">
-              <h2>Por vehículo</h2>
+              <h2>Desempeño de recolección por vehículo</h2>
               {data.by_vehicle.length === 0 && <p className="muted">Sin datos</p>}
               {data.by_vehicle.map((v) => (
                 <div className="bar-row" key={v.name}>
