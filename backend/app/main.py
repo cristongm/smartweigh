@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -192,7 +192,7 @@ def common_filters(
 
 
 def validate_refs(db: Session, data: schemas.CollectionIn) -> models.Vehicle:
-    v = db.get(models.Vehicle, data.vehicle_id)
+    v = db.scalar(select(models.Vehicle).where(models.Vehicle.id == data.vehicle_id).with_for_update())
     r = db.get(models.Route, data.route_id)
     if not v or v.status != "activo":
         raise HTTPException(422, "Vehículo inválido o inactivo")
@@ -207,20 +207,21 @@ def validate_refs(db: Session, data: schemas.CollectionIn) -> models.Vehicle:
     return v
 
 
-def check_duplicate(db: Session, data: schemas.CollectionIn, exclude_id: int | None, force: bool):
-    if force:
-        return
+def check_duplicate(db: Session, data: schemas.CollectionIn, exclude_id: int | None):
     q = select(models.Collection).where(
         models.Collection.date == data.date,
         models.Collection.vehicle_id == data.vehicle_id,
-        models.Collection.route_id == data.route_id,
-        models.Collection.driver_id == data.driver_id,
         models.Collection.status == "activo",
-    )
+    ).with_for_update()
     if exclude_id:
         q = q.where(models.Collection.id != exclude_id)
     if db.scalars(q).first():
-        raise HTTPException(409, detail={"code": "duplicate", "message": "Ya existe un registro con la misma fecha, vehículo, ruta y conductor."})
+        raise HTTPException(409, "Ya existe un registro activo para este vehículo en la fecha seleccionada.")
+
+
+def lock_collection_write(db: Session):
+    if db.get_bind().dialect.name == "sqlite":
+        db.execute(text("BEGIN IMMEDIATE"))
 
 
 def check_trip_capacity(data: schemas.CollectionIn, vehicle: models.Vehicle):
@@ -271,9 +272,10 @@ def get_collection(cid: int, db: Session = Depends(get_db), _=Depends(current_us
 
 
 @col.post("", status_code=201)
-def create_collection(data: schemas.CollectionIn, force: bool = False, db: Session = Depends(get_db), user=Depends(can_write)):
+def create_collection(data: schemas.CollectionIn, db: Session = Depends(get_db), user=Depends(can_write)):
+    lock_collection_write(db)
     vehicle = validate_refs(db, data)
-    check_duplicate(db, data, None, force)
+    check_duplicate(db, data, None)
     check_trip_capacity(data, vehicle)
     c = models.Collection(created_by_id=user.id)
     apply_data(c, data)
@@ -285,12 +287,13 @@ def create_collection(data: schemas.CollectionIn, force: bool = False, db: Sessi
 
 
 @col.put("/{cid}")
-def update_collection(cid: int, data: schemas.CollectionIn, force: bool = False, db: Session = Depends(get_db), user=Depends(can_write)):
+def update_collection(cid: int, data: schemas.CollectionIn, db: Session = Depends(get_db), user=Depends(can_write)):
+    lock_collection_write(db)
     c = load(db, cid)
     if c.status == "anulado":
         raise HTTPException(400, "El registro está anulado")
     vehicle = validate_refs(db, data)
-    check_duplicate(db, data, cid, force)
+    check_duplicate(db, data, cid)
     check_trip_capacity(data, vehicle)
     old = analytics.col_kg(c)
     apply_data(c, data)

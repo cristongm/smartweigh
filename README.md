@@ -28,6 +28,8 @@ Usuarios demo (datos ficticios sembrados al primer arranque):
 
 Los nuevos montos de costos operacionales deben ser números enteros, sin comas ni decimales. Los montos anteriores con decimales se conservan; para editarlos, ingresa un monto entero.
 
+Cada turno se registra con un solo recorrido y solo puede haber un registro activo por vehículo y día. Los datos de demostración nuevos respetan esta regla; los registros anteriores no se modifican automáticamente.
+
 ## Base de datos
 
 SQLite por defecto (`backend/smartweigh.db`). Para MySQL:

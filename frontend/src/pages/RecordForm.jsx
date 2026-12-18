@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import { useAuth } from '../auth.jsx'
 import { Field, isoDate, nf, useCatalogs } from '../common.jsx'
 
@@ -16,7 +16,6 @@ export default function RecordForm() {
   const cat = useCatalogs()
   const [form, setForm] = useState(emptyForm())
   const [error, setError] = useState('')
-  const [dup, setDup] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -39,7 +38,7 @@ export default function RecordForm() {
 
   const validate = () => {
     if (!form.date || !form.vehicle_id || !form.route_id) return 'Fecha, vehículo y ruta son obligatorios.'
-    if (form.trips.length < 1) return 'Debe haber al menos un viaje.'
+    if (form.trips.length !== 1) return 'Cada turno debe tener un solo recorrido. Corrige el registro antes de guardarlo.'
     if (form.trips.some((t) => t.weight_kg !== '' && Number(t.weight_kg) < 0)) return 'El peso no puede ser negativo.'
     if (selectedVehicle && form.trips.some((t) => t.weight_kg !== '' && Number(t.weight_kg) > selectedVehicle.capacity_kg))
       return `El peso de cada viaje no puede superar la capacidad máxima de ${nf.format(selectedVehicle.capacity_kg)} kg.`
@@ -48,12 +47,11 @@ export default function RecordForm() {
     return ''
   }
 
-  const save = async (force = false) => {
+  const save = async () => {
     const v = validate()
     if (v) return setError(v)
     setBusy(true)
     setError('')
-    setDup('')
     const body = {
       date: form.date,
       vehicle_id: Number(form.vehicle_id),
@@ -65,12 +63,11 @@ export default function RecordForm() {
       trips: form.trips.map((t) => ({ weight_kg: t.weight_kg === '' ? null : Number(t.weight_kg), time: t.time || null })),
     }
     try {
-      if (id) await api.update('collections', id, body, { force })
-      else await api.create('collections', body, { force })
+      if (id) await api.update('collections', id, body)
+      else await api.create('collections', body)
       nav('/registros')
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'duplicate') setDup(e.message)
-      else setError(e.message)
+      setError(e.message)
     } finally {
       setBusy(false)
     }
@@ -80,14 +77,9 @@ export default function RecordForm() {
   return (
     <>
       <div className="page-head"><div><h1>{id ? `Editar registro #${id}` : 'Nuevo registro de recolección'}</h1></div></div>
-      <form className="card" onSubmit={(e) => { e.preventDefault(); save(false) }}>
+      <form className="card" onSubmit={(e) => { e.preventDefault(); save() }}>
         {error && <div className="error">{error}</div>}
-        {dup && (
-          <div className="notice">
-            {dup} ¿Guardar de todos modos?{' '}
-            <button type="button" className="btn sm" onClick={() => save(true)}>Guardar igualmente</button>
-          </div>
-        )}
+        {form.trips.length > 1 && <div className="notice">Este registro anterior tiene varios viajes. Deja un solo recorrido antes de guardarlo.</div>}
         <div className="form-grid">
           <Field label="Fecha"><input type="date" required value={form.date} onChange={set('date')} /></Field>
           <Field label="Vehículo">
@@ -118,9 +110,9 @@ export default function RecordForm() {
           <Field label="Horas totales de jornada (opcional)"><input type="number" min="0.1" step="0.1" value={form.total_hours} onChange={set('total_hours')} /></Field>
         </div>
 
-        <h2 style={{ marginTop: 18 }}>Viajes ({form.trips.length})</h2>
+        <h2 style={{ marginTop: 18 }}>Recorrido del turno</h2>
         <small>
-          Peso por viaje en kg{selectedVehicle ? ` (máximo ${nf.format(selectedVehicle.capacity_kg)} kg)` : ''}.
+          Un recorrido por vehículo y día. Peso en kg{selectedVehicle ? ` (máximo ${nf.format(selectedVehicle.capacity_kg)} kg)` : ''}.
           Deja vacío si el viaje no tiene pesaje registrado.
         </small>
         <div style={{ marginTop: 8 }}>
@@ -132,9 +124,8 @@ export default function RecordForm() {
               <button type="button" className="btn ghost sm" disabled={form.trips.length === 1} onClick={() => setForm({ ...form, trips: form.trips.filter((_, j) => j !== i) })}>✕</button>
             </div>
           ))}
-          <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, trips: [...form.trips, { weight_kg: '', time: '' }] })}>+ Agregar viaje</button>
         </div>
-        <div className="total-box"><span>Suma de viajes</span><span>{nf.format(total)} kg ({nf.format(total / 1000)} t)</span></div>
+        <div className="total-box"><span>Peso registrado</span><span>{nf.format(total)} kg ({nf.format(total / 1000)} t)</span></div>
 
         <div style={{ marginTop: 14 }}><Field label="Observaciones"><textarea rows={2} value={form.notes} onChange={set('notes')} /></Field></div>
         <div className="row" style={{ marginTop: 16 }}>

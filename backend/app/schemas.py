@@ -88,7 +88,7 @@ class CollectionIn(BaseModel):
     notes: str = ""
     effective_hours: float | None = Field(default=None, ge=0)
     total_hours: float | None = Field(default=None, gt=0)
-    trips: list[TripIn] = Field(min_length=1)
+    trips: list[TripIn] = Field(min_length=1, max_length=1)
 
 
 class CostIn(BaseModel):

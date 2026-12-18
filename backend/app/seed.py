@@ -76,8 +76,7 @@ def seed(db: Session):
         if d.weekday() == 6:
             continue
         for v in rnd.sample(vehicles, rnd.randint(2, 3)):
-            n = rnd.randint(2, 4)
-            weighed_all = rnd.random() > 0.05
+            weighed = rnd.random() > 0.05
             total_h = 8.0
             c = models.Collection(
                 date=d, vehicle_id=v.id, driver_id=rnd.choice(drivers).id, route_id=rnd.choice(routes).id,
@@ -89,11 +88,10 @@ def seed(db: Session):
                 c.reviewed_by_id, c.reviewed_at = admin.id, datetime.utcnow()
             c.trips = [
                 models.Trip(
-                    number=i + 1,
-                    weight_kg=None if (not weighed_all and i == n - 1) else round(rnd.uniform(0.55, 0.95) * v.capacity_kg, 0),
-                    time=f"{8 + i * 2:02d}:00",
+                    number=1,
+                    weight_kg=round(rnd.uniform(0.55, 0.95) * v.capacity_kg, 0) if weighed else None,
+                    time="08:00",
                 )
-                for i in range(n)
             ]
             db.add(c)
 
