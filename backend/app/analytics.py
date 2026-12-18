@@ -79,16 +79,18 @@ def dashboard(db: Session, date_from, date_to, group="day", **filters) -> dict:
     series.sort(key=lambda r: r["name"])
 
     by_vehicle = _grouped(cols, lambda c: c.vehicle.name or c.vehicle.plate)
-    cap_by_vehicle: dict = defaultdict(lambda: [0.0, 0.0])
+    cap_by_vehicle: dict = defaultdict(lambda: [0.0, 0.0, 0.0])
     for c in cols:
+        k = c.vehicle.name or c.vehicle.plate
+        cap_by_vehicle[k][2] = c.vehicle.capacity_kg
         for t in c.trips:
             if t.weight_kg is not None:
-                k = c.vehicle.name or c.vehicle.plate
                 cap_by_vehicle[k][0] += t.weight_kg
                 cap_by_vehicle[k][1] += c.vehicle.capacity_kg
     for r in by_vehicle:
-        w, cap = cap_by_vehicle[r["name"]]
+        w, cap, max_capacity = cap_by_vehicle[r["name"]]
         r["capacity_kg"] = round(cap, 1)
+        r["max_capacity_kg"] = round(max_capacity, 1)
         r["utilization"] = round(w / cap * 100, 1) if cap else None
     by_vehicle.sort(key=lambda r: -r["kg"])
 

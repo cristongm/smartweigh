@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, Line, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api'
-import { defaultFilters, Filters, fmt, nf, useCatalogs } from '../common.jsx'
+import { defaultFilters, Filters, fmt, fmtDate, isoDate, nf, useCatalogs } from '../common.jsx'
 
 function Kpi({ label, value, delta }) {
   return (
@@ -24,12 +24,26 @@ export default function Dashboard() {
   const cat = useCatalogs()
   const [filters, setFilters] = useState(defaultFilters())
   const [data, setData] = useState(null)
+  const [todayByVehicle, setTodayByVehicle] = useState([])
   const [error, setError] = useState('')
+  const today = isoDate(new Date())
 
   useEffect(() => {
     const { preset, ...params } = filters
-    api.dashboard(params).then(setData).catch((e) => setError(e.message))
-  }, [filters])
+    let active = true
+    setError('')
+    Promise.all([
+      api.dashboard(params),
+      api.dashboard({ ...params, date_from: today, date_to: today }),
+    ]).then(([result, todayResult]) => {
+      if (!active) return
+      setData(result)
+      setTodayByVehicle(todayResult.by_vehicle)
+    }).catch((e) => {
+      if (active) setError(e.message)
+    })
+    return () => { active = false }
+  }, [filters, today])
 
   const k = data?.kpis
   const p = data?.previous
@@ -69,17 +83,17 @@ export default function Dashboard() {
               )}
             </div>
             <div className="card">
-              <h2>Desempeño de recolección por vehículo actual</h2>
-              {data.by_vehicle.length === 0 && <p className="muted">Sin datos</p>}
-              {data.by_vehicle.map((v) => (
+              <h2>Desempeño de recolección por vehículo · hoy ({fmtDate(today)})</h2>
+              {todayByVehicle.length === 0 && <p className="muted">Sin datos de recolección hoy</p>}
+              {todayByVehicle.map((v) => (
                 <div className="bar-row" key={v.name}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
                     <span>{v.name}</span>
-                    <small>{v.capacity_kg
-                      ? `${nf.format(v.kg)} kg de ${nf.format(v.capacity_kg)} kg`
+                    <small>{v.max_capacity_kg
+                      ? `${nf.format(v.kg)} kg de ${nf.format(v.max_capacity_kg)} kg`
                       : 'Sin datos de pesaje'}</small>
                   </div>
-                  <div className="track"><div className="fill" style={{ width: `${Math.min(100, v.utilization || 0)}%` }} /></div>
+                  <div className="track"><div className="fill" style={{ width: `${v.max_capacity_kg ? Math.min(100, (v.kg / v.max_capacity_kg) * 100) : 0}%` }} /></div>
                 </div>
               ))}
             </div>
