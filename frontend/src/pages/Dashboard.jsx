@@ -69,15 +69,15 @@ export default function Dashboard() {
               )}
             </div>
             <div className="card">
-              <h2>Desempeño de recolección por vehículo</h2>
+              <h2>Desempeño de recolección por vehículo actual</h2>
               {data.by_vehicle.length === 0 && <p className="muted">Sin datos</p>}
               {data.by_vehicle.map((v) => (
                 <div className="bar-row" key={v.name}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
                     <span>{v.name}</span>
                     <small>{v.capacity_kg
-                      ? `${nf.format(v.kg)} kg de ${nf.format(v.capacity_kg)} kg · ${v.trips} viajes`
-                      : `Sin pesajes · ${v.trips} viajes`}</small>
+                      ? `${nf.format(v.kg)} kg de ${nf.format(v.capacity_kg)} kg`
+                      : 'Sin datos de pesaje'}</small>
                   </div>
                   <div className="track"><div className="fill" style={{ width: `${Math.min(100, v.utilization || 0)}%` }} /></div>
                 </div>
