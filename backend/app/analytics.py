@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import Activity, Collection, CostRecord, Setting
+from .models import Collection, CostRecord, Setting
 
 
 def filtered_collections(
@@ -79,18 +79,15 @@ def dashboard(db: Session, date_from, date_to, group="day", **filters) -> dict:
     series.sort(key=lambda r: r["name"])
 
     by_vehicle = _grouped(cols, lambda c: c.vehicle.name or c.vehicle.plate)
-    cap_by_vehicle: dict = defaultdict(lambda: [0.0, 0.0, 0.0])
+    cap_by_vehicle: dict = defaultdict(lambda: [0.0, 0.0])
     for c in cols:
         k = c.vehicle.name or c.vehicle.plate
-        cap_by_vehicle[k][2] = c.vehicle.capacity_kg
         for t in c.trips:
             if t.weight_kg is not None:
                 cap_by_vehicle[k][0] += t.weight_kg
                 cap_by_vehicle[k][1] += c.vehicle.capacity_kg
     for r in by_vehicle:
-        w, cap, max_capacity = cap_by_vehicle[r["name"]]
-        r["capacity_kg"] = round(cap, 1)
-        r["max_capacity_kg"] = round(max_capacity, 1)
+        w, cap = cap_by_vehicle[r["name"]]
         r["utilization"] = round(w / cap * 100, 1) if cap else None
     by_vehicle.sort(key=lambda r: -r["kg"])
 
@@ -158,9 +155,6 @@ def extra_kpis(db: Session, date_from: date, date_to: date) -> list[dict]:
     current = sum(r.amount for r in cur_rows) / len(cur_months) if cur_months else None
     cost_red = _pct(initial - current, initial) if initial and current is not None else None
 
-    acts = list(db.scalars(select(Activity)))
-    done = sum(1 for a in acts if a.status == "completada")
-
     def row(n, name, formula, value, goal, freq, ok, detail=""):
         return {
             "n": n, "name": name, "formula": formula, "value": value, "goal": goal,
@@ -184,7 +178,4 @@ def extra_kpis(db: Session, date_from: date, date_to: date) -> list[dict]:
         row(5, "Reducción de costos operacionales", "[(Costo inicial − Costo actual) / Costo inicial] × 100",
             cost_red, "Reducir 10%", "Mensual", (cost_red or 0) >= 10,
             "" if initial is None else f"Inicial {initial:,.0f} · Actual " + ("-" if current is None else f"{current:,.0f}")),
-        row(6, "Cumplimiento de implementación tecnológica", "(Actividades completadas / Total planificadas) × 100",
-            _pct(done, len(acts)), "100% en 6 meses", "Mensual", (_pct(done, len(acts)) or 0) >= 100,
-            f"{done} de {len(acts)} actividades"),
     ]

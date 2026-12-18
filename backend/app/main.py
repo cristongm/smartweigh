@@ -109,7 +109,6 @@ catalog("drivers", models.Driver, schemas.DriverIn, schemas.DriverOut, "Conducto
 catalog("sectors", models.Sector, schemas.SectorIn, schemas.SectorOut, "Sectores")
 catalog("routes", models.Route, schemas.RouteIn, schemas.RouteOut, "Rutas", route_out)
 catalog("costs", models.CostRecord, schemas.CostIn, schemas.CostOut, "Costos")
-catalog("activities", models.Activity, schemas.ActivityIn, schemas.ActivityOut, "Actividades")
 
 
 # ---------- Users ----------
@@ -224,37 +223,14 @@ def check_duplicate(db: Session, data: schemas.CollectionIn, exclude_id: int | N
         raise HTTPException(409, detail={"code": "duplicate", "message": "Ya existe un registro con la misma fecha, vehículo, ruta y conductor."})
 
 
-def check_daily_capacity(
-    db: Session,
-    data: schemas.CollectionIn,
-    vehicle: models.Vehicle,
-    current: models.Collection | None = None,
-):
-    q = select(models.Collection).where(
-        models.Collection.date == data.date,
-        models.Collection.vehicle_id == data.vehicle_id,
-        models.Collection.status == "activo",
-    )
-    if current:
-        q = q.where(models.Collection.id != current.id)
-    existing = list(db.scalars(q).unique())
-    existing_kg = sum(analytics.col_kg(c) for c in existing)
-    submitted_kg = sum(t.weight_kg or 0 for t in data.trips)
-    daily_kg = existing_kg + submitted_kg
-    if daily_kg <= vehicle.capacity_kg:
-        return
-
-    previous_daily_kg = existing_kg
-    if current and current.date == data.date and current.vehicle_id == data.vehicle_id:
-        previous_daily_kg += analytics.col_kg(current)
-    if current and previous_daily_kg > vehicle.capacity_kg and daily_kg <= previous_daily_kg:
-        return
-
-    raise HTTPException(
-        422,
-        f"El total recolectado por este vehículo el {data.date} sería {daily_kg:.1f} kg, "
-        f"por encima de su capacidad máxima de {vehicle.capacity_kg:.1f} kg.",
-    )
+def check_trip_capacity(data: schemas.CollectionIn, vehicle: models.Vehicle):
+    for i, trip in enumerate(data.trips, start=1):
+        if trip.weight_kg is not None and trip.weight_kg > vehicle.capacity_kg:
+            raise HTTPException(
+                422,
+                f"El peso del viaje {i} ({trip.weight_kg:.1f} kg) supera la capacidad máxima "
+                f"del vehículo ({vehicle.capacity_kg:.1f} kg).",
+            )
 
 
 def apply_data(c: models.Collection, data: schemas.CollectionIn):
@@ -298,7 +274,7 @@ def get_collection(cid: int, db: Session = Depends(get_db), _=Depends(current_us
 def create_collection(data: schemas.CollectionIn, force: bool = False, db: Session = Depends(get_db), user=Depends(can_write)):
     vehicle = validate_refs(db, data)
     check_duplicate(db, data, None, force)
-    check_daily_capacity(db, data, vehicle)
+    check_trip_capacity(data, vehicle)
     c = models.Collection(created_by_id=user.id)
     apply_data(c, data)
     db.add(c)
@@ -315,7 +291,7 @@ def update_collection(cid: int, data: schemas.CollectionIn, force: bool = False,
         raise HTTPException(400, "El registro está anulado")
     vehicle = validate_refs(db, data)
     check_duplicate(db, data, cid, force)
-    check_daily_capacity(db, data, vehicle, c)
+    check_trip_capacity(data, vehicle)
     old = analytics.col_kg(c)
     apply_data(c, data)
     c.reviewed, c.reviewed_by_id, c.reviewed_at = False, None, None

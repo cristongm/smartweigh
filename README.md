@@ -26,6 +26,8 @@ Abrir http://localhost:5173. Docs de la API: http://127.0.0.1:8010/docs
 Usuarios demo (datos ficticios sembrados al primer arranque):
 `admin/admin123` · `operador/operador123` · `consulta/consulta123`
 
+Los nuevos montos de costos operacionales deben ser números enteros, sin comas ni decimales. Los montos anteriores con decimales se conservan; para editarlos, ingresa un monto entero.
+
 ## Base de datos
 
 SQLite por defecto (`backend/smartweigh.db`). Para MySQL:

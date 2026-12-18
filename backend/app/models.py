@@ -108,15 +108,6 @@ class CostRecord(Base):
     is_baseline: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
-class Activity(Base):
-    __tablename__ = "activities"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(160))
-    responsible: Mapped[str] = mapped_column(String(80), default="")
-    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    status: Mapped[str] = mapped_column(String(20), default="pendiente")  # pendiente | en_curso | completada
-
-
 class Setting(Base):
     __tablename__ = "settings"
     key: Mapped[str] = mapped_column(String(60), primary_key=True)

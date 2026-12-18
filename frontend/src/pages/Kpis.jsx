@@ -2,11 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth.jsx'
 import CrudPage from '../components/CrudPage.jsx'
-import { daysAgo, fmt, fmtDate, isoDate } from '../common.jsx'
-
-const ACT_STATUS = [
-  { value: 'pendiente', label: 'Pendiente' }, { value: 'en_curso', label: 'En curso' }, { value: 'completada', label: 'Completada' },
-]
+import { daysAgo, fmt, isoDate } from '../common.jsx'
 
 export default function Kpis() {
   const { isAdmin } = useAuth()
@@ -26,7 +22,7 @@ export default function Kpis() {
 
   return (
     <>
-      <div className="page-head"><div><h1>KPI adicionales</h1><small>Calidad de datos, cobertura, productividad, costos e implementación</small></div></div>
+      <div className="page-head"><div><h1>KPI adicionales</h1><small>Calidad de datos, cobertura, productividad y costos</small></div></div>
       <div className="card filters">
         <label>Desde<input type="date" value={range.date_from} onChange={(e) => setRange({ ...range, date_from: e.target.value })} /></label>
         <label>Hasta<input type="date" value={range.date_to} onChange={(e) => setRange({ ...range, date_to: e.target.value })} /></label>
@@ -60,7 +56,7 @@ export default function Kpis() {
         fields={[
           { name: 'period', label: 'Período (AAAA-MM)', required: true, placeholder: '2026-11' },
           { name: 'concept', label: 'Concepto', required: true, placeholder: 'Combustible' },
-          { name: 'amount', label: 'Monto', type: 'number', required: true },
+          { name: 'amount', label: 'Monto (solo números enteros)', type: 'number', integer: true, required: true },
           { name: 'is_baseline', label: 'Es costo inicial (línea base)', type: 'checkbox' },
         ]}
         columns={[
@@ -69,20 +65,6 @@ export default function Kpis() {
           { key: 'is_baseline', label: 'Tipo', render: (r) => <span className={`badge ${r.is_baseline ? 'warn' : 'ok'}`}>{r.is_baseline ? 'Inicial' : 'Actual'}</span> },
         ]}
         onChange={load}
-      />
-      <CrudPage
-        resource="activities" title="Actividades de implementación" subtitle="Seguimiento del proyecto tecnológico" onChange={load}
-        fields={[
-          { name: 'name', label: 'Actividad', required: true },
-          { name: 'responsible', label: 'Responsable' },
-          { name: 'due_date', label: 'Fecha compromiso', type: 'date' },
-          { name: 'status', label: 'Estado', type: 'select', required: true, options: ACT_STATUS, default: 'pendiente' },
-        ]}
-        columns={[
-          { key: 'name', label: 'Actividad' }, { key: 'responsible', label: 'Responsable' },
-          { key: 'due_date', label: 'Fecha', render: (r) => fmtDate(r.due_date) || '—' },
-          { key: 'status', label: 'Estado', render: (r) => <span className={`badge ${r.status === 'completada' ? 'ok' : ''}`}>{ACT_STATUS.find((s) => s.value === r.status).label}</span> },
-        ]}
       />
     </>
   )

@@ -24,21 +24,27 @@ export default function Dashboard() {
   const cat = useCatalogs()
   const [filters, setFilters] = useState(defaultFilters())
   const [data, setData] = useState(null)
-  const [todayByVehicle, setTodayByVehicle] = useState([])
+  const [todayTrips, setTodayTrips] = useState([])
   const [error, setError] = useState('')
   const today = isoDate(new Date())
 
   useEffect(() => {
-    const { preset, ...params } = filters
+    const { preset, group, ...params } = filters
     let active = true
     setError('')
     Promise.all([
       api.dashboard(params),
-      api.dashboard({ ...params, date_from: today, date_to: today }),
-    ]).then(([result, todayResult]) => {
+      api.list('collections', { ...params, date_from: today, date_to: today, status: 'activo' }),
+    ]).then(([result, todayCollections]) => {
       if (!active) return
       setData(result)
-      setTodayByVehicle(todayResult.by_vehicle)
+      setTodayTrips(todayCollections.flatMap((collection) => collection.trips.map((trip) => ({
+        ...trip,
+        key: `${collection.id}-${trip.number}`,
+        vehicle: collection.vehicle,
+        route: collection.route,
+        vehicle_id: collection.vehicle_id,
+      }))))
     }).catch((e) => {
       if (active) setError(e.message)
     })
@@ -83,22 +89,27 @@ export default function Dashboard() {
               )}
             </div>
             <div className="card">
-              <h2>Desempeño de recolección por vehículo · hoy ({fmtDate(today)})</h2>
-              {todayByVehicle.length === 0 && <p className="muted">Sin datos de recolección hoy</p>}
-              {todayByVehicle.map((v) => (
-                <div className="bar-row" key={v.name}>
+              <h2>Pesos por recorrido · hoy ({fmtDate(today)})</h2>
+              {todayTrips.length === 0 && <p className="muted">Sin datos de recolección hoy</p>}
+              {todayTrips.map((trip) => {
+                const capacity = cat.vehicles.find((v) => v.id === trip.vehicle_id)?.capacity_kg
+                const exceedsCapacity = trip.weight_kg != null && capacity && trip.weight_kg > capacity
+                return (
+                <div className="bar-row" key={trip.key}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
-                    <span>{v.name}</span>
-                    <small>{v.max_capacity_kg
-                      ? `${nf.format(v.kg)} kg de ${nf.format(v.max_capacity_kg)} kg`
-                      : 'Sin datos de pesaje'}</small>
+                    <span>{trip.vehicle} · {trip.route} · Viaje {trip.number}{trip.time ? ` · ${trip.time}` : ''}</span>
+                    <small>{trip.weight_kg == null
+                      ? 'Sin datos de pesaje'
+                      : capacity
+                        ? `${nf.format(trip.weight_kg)} kg de ${nf.format(capacity)} kg`
+                        : `${nf.format(trip.weight_kg)} kg`}</small>
                   </div>
-                  {v.max_capacity_kg && v.kg > v.max_capacity_kg && (
-                    <span className="badge warn">Revisar registros: supera la capacidad diaria</span>
+                  {exceedsCapacity && (
+                    <span className="badge warn">Revisar pesaje: supera la capacidad del recorrido</span>
                   )}
-                  <div className="track"><div className="fill" style={{ width: `${v.max_capacity_kg ? Math.min(100, (v.kg / v.max_capacity_kg) * 100) : 0}%` }} /></div>
+                  <div className="track"><div className="fill" style={{ width: `${trip.weight_kg != null && capacity ? Math.min(100, (trip.weight_kg / capacity) * 100) : 0}%` }} /></div>
                 </div>
-              ))}
+              )})}
             </div>
           </div>
           <div className="grid two even">

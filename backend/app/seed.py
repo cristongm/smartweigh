@@ -78,10 +78,6 @@ def seed(db: Session):
         for v in rnd.sample(vehicles, rnd.randint(2, 3)):
             n = rnd.randint(2, 4)
             weighed_all = rnd.random() > 0.05
-            weighed_count = n if weighed_all else n - 1
-            daily_weight = round(rnd.uniform(0.55, 0.95) * v.capacity_kg, 0)
-            trip_weights = [round(daily_weight / weighed_count, 0)] * weighed_count
-            trip_weights[-1] += daily_weight - sum(trip_weights)
             total_h = 8.0
             c = models.Collection(
                 date=d, vehicle_id=v.id, driver_id=rnd.choice(drivers).id, route_id=rnd.choice(routes).id,
@@ -94,7 +90,7 @@ def seed(db: Session):
             c.trips = [
                 models.Trip(
                     number=i + 1,
-                    weight_kg=None if (not weighed_all and i == n - 1) else trip_weights[i],
+                    weight_kg=None if (not weighed_all and i == n - 1) else round(rnd.uniform(0.55, 0.95) * v.capacity_kg, 0),
                     time=f"{8 + i * 2:02d}:00",
                 )
                 for i in range(n)
@@ -106,15 +102,7 @@ def seed(db: Session):
         db.add(models.CostRecord(period=base_month.strftime("%Y-%m"), concept=concept, amount=amount, is_baseline=True))
         for m in (0, 1):
             period = (today.replace(day=1) - timedelta(days=30 * m)).strftime("%Y-%m")
-            db.add(models.CostRecord(period=period, concept=concept, amount=amount * rnd.uniform(0.88, 0.97)))
+            db.add(models.CostRecord(period=period, concept=concept, amount=round(amount * rnd.uniform(0.88, 0.97))))
 
-    for name, resp, status in [
-        ("Definición de reglas operacionales", "Jefe de operaciones", "completada"),
-        ("Construcción de catálogos", "Equipo TI", "completada"),
-        ("Registro detallado de viajes", "Equipo TI", "en_curso"),
-        ("Dashboard y KPI", "Equipo TI", "en_curso"),
-        ("Pruebas y puesta en marcha", "Equipo TI", "pendiente"),
-    ]:
-        db.add(models.Activity(name=name, responsible=resp, status=status, due_date=today + timedelta(days=30)))
     db.add(models.Setting(key="productivity_baseline", value="65"))
     db.commit()

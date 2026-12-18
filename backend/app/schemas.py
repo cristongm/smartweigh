@@ -97,20 +97,20 @@ class CostIn(BaseModel):
     amount: float = Field(ge=0)
     is_baseline: bool = False
 
+    @field_validator("amount")
+    @classmethod
+    def amount_must_be_integer(cls, value: float) -> float:
+        if not value.is_integer():
+            raise ValueError("El monto debe ser un número entero, sin decimales")
+        return value
 
-class CostOut(CostIn, ORM):
+
+class CostOut(ORM):
     id: int
-
-
-class ActivityIn(BaseModel):
-    name: str = Field(min_length=1, max_length=160)
-    responsible: str = ""
-    due_date: date | None = None
-    status: Literal["pendiente", "en_curso", "completada"] = "pendiente"
-
-
-class ActivityOut(ActivityIn, ORM):
-    id: int
+    period: str
+    concept: str
+    amount: float
+    is_baseline: bool
 
 
 class SettingsIn(BaseModel):

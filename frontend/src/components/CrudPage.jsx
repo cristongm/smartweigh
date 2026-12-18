@@ -117,7 +117,10 @@ function EditModal({ title, resource, fields, initial, onClose, onSaved }) {
               <input type="checkbox" checked={!!form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.checked })} />
             ) : (
               <input
-                type={f.type || 'text'} required={f.required} step={f.type === 'number' ? 'any' : undefined}
+                type={f.integer ? 'text' : f.type || 'text'} required={f.required}
+                inputMode={f.integer ? 'numeric' : undefined} pattern={f.integer ? '[0-9]+' : undefined}
+                title={f.integer ? 'Ingresa un número entero sin comas ni decimales.' : undefined}
+                step={f.type === 'number' && !f.integer ? 'any' : undefined}
                 min={f.type === 'number' ? 0 : undefined} max={f.max} placeholder={f.placeholder}
                 value={form[f.name] ?? ''} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
               />
