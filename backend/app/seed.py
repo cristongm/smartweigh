@@ -30,6 +30,13 @@ def seed(db: Session):
         db.add(models.Setting(key=limit_migration, value="true"))
         db.commit()
 
+    type_migration = "vehicle_type_compactor_only"
+    if db.get(models.Setting, type_migration) is None:
+        for vehicle in db.scalars(select(models.Vehicle)):
+            vehicle.type = "Compactador"
+        db.add(models.Setting(key=type_migration, value="true"))
+        db.commit()
+
     if db.scalar(select(models.User.id).limit(1)):
         return
     rnd = random.Random(7)
@@ -42,7 +49,7 @@ def seed(db: Session):
     vehicles = [
         models.Vehicle(plate="AB-1234", name="Camión 01", type="Compactador", capacity_kg=10500),
         models.Vehicle(plate="CD-5678", name="Camión 02", type="Compactador", capacity_kg=10500),
-        models.Vehicle(plate="EF-9012", name="Camión 03", type="Camión tolva", capacity_kg=10500),
+        models.Vehicle(plate="EF-9012", name="Camión 03", type="Compactador", capacity_kg=10500),
     ]
     drivers = [
         models.Driver(name="Juan Pérez", identifier="11.111.111-1"),

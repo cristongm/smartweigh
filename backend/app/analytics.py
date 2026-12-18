@@ -88,6 +88,7 @@ def dashboard(db: Session, date_from, date_to, group="day", **filters) -> dict:
                 cap_by_vehicle[k][1] += c.vehicle.capacity_kg
     for r in by_vehicle:
         w, cap = cap_by_vehicle[r["name"]]
+        r["capacity_kg"] = round(cap, 1)
         r["utilization"] = round(w / cap * 100, 1) if cap else None
     by_vehicle.sort(key=lambda r: -r["kg"])
 

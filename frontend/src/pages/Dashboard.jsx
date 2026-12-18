@@ -33,7 +33,6 @@ export default function Dashboard() {
 
   const k = data?.kpis
   const p = data?.previous
-  const maxVeh = Math.max(1, ...(data?.by_vehicle || []).map((v) => v.kg))
   const chart = (data?.series || []).map((s) => ({ ...s, tons: +(s.kg / 1000).toFixed(2) }))
 
   return (
@@ -76,9 +75,11 @@ export default function Dashboard() {
                 <div className="bar-row" key={v.name}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
                     <span>{v.name}</span>
-                    <small>{nf.format(v.kg / 1000)} t · {v.trips} viajes · {fmt(v.utilization, '%')} cap.</small>
+                    <small>{v.capacity_kg
+                      ? `${nf.format(v.kg)} kg de ${nf.format(v.capacity_kg)} kg · ${v.trips} viajes`
+                      : `Sin pesajes · ${v.trips} viajes`}</small>
                   </div>
-                  <div className="track"><div className="fill" style={{ width: `${(v.kg / maxVeh) * 100}%` }} /></div>
+                  <div className="track"><div className="fill" style={{ width: `${Math.min(100, v.utilization || 0)}%` }} /></div>
                 </div>
               ))}
             </div>
