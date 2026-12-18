@@ -93,6 +93,9 @@ export default function Dashboard() {
                       ? `${nf.format(v.kg)} kg de ${nf.format(v.max_capacity_kg)} kg`
                       : 'Sin datos de pesaje'}</small>
                   </div>
+                  {v.max_capacity_kg && v.kg > v.max_capacity_kg && (
+                    <span className="badge warn">Revisar registros: supera la capacidad diaria</span>
+                  )}
                   <div className="track"><div className="fill" style={{ width: `${v.max_capacity_kg ? Math.min(100, (v.kg / v.max_capacity_kg) * 100) : 0}%` }} /></div>
                 </div>
               ))}

@@ -35,11 +35,14 @@ export default function RecordForm() {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
   const setTrip = (i, k, v) => setForm({ ...form, trips: form.trips.map((t, j) => (j === i ? { ...t, [k]: v } : t)) })
   const total = form.trips.reduce((s, t) => s + (Number(t.weight_kg) || 0), 0)
+  const selectedVehicle = cat.vehicles.find((v) => String(v.id) === String(form.vehicle_id))
 
   const validate = () => {
     if (!form.date || !form.vehicle_id || !form.route_id) return 'Fecha, vehículo y ruta son obligatorios.'
     if (form.trips.length < 1) return 'Debe haber al menos un viaje.'
     if (form.trips.some((t) => t.weight_kg !== '' && Number(t.weight_kg) < 0)) return 'El peso no puede ser negativo.'
+    if (selectedVehicle && total > selectedVehicle.capacity_kg)
+      return `El peso total del registro no puede superar la capacidad máxima de ${nf.format(selectedVehicle.capacity_kg)} kg.`
     if (form.total_hours !== '' && form.effective_hours !== '' && Number(form.effective_hours) > Number(form.total_hours))
       return 'Las horas efectivas no pueden superar las horas totales.'
     return ''
@@ -128,7 +131,7 @@ export default function RecordForm() {
           ))}
           <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, trips: [...form.trips, { weight_kg: '', time: '' }] })}>+ Agregar viaje</button>
         </div>
-        <div className="total-box"><span>Total: {form.trips.length} viajes</span><span>{nf.format(total)} kg ({nf.format(total / 1000)} t)</span></div>
+        <div className="total-box"><span>Peso del registro</span><span>{nf.format(total)} kg{selectedVehicle ? ` de ${nf.format(selectedVehicle.capacity_kg)} kg máx.` : ''}</span></div>
 
         <div style={{ marginTop: 14 }}><Field label="Observaciones"><textarea rows={2} value={form.notes} onChange={set('notes')} /></Field></div>
         <div className="row" style={{ marginTop: 16 }}>

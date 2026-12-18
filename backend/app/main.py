@@ -192,7 +192,7 @@ def common_filters(
                 route_id=route_id, sector_id=sector_id)
 
 
-def validate_refs(db: Session, data: schemas.CollectionIn):
+def validate_refs(db: Session, data: schemas.CollectionIn) -> models.Vehicle:
     v = db.get(models.Vehicle, data.vehicle_id)
     r = db.get(models.Route, data.route_id)
     if not v or v.status != "activo":
@@ -205,6 +205,7 @@ def validate_refs(db: Session, data: schemas.CollectionIn):
             raise HTTPException(422, "Conductor inválido o inactivo")
     if data.effective_hours is not None and data.total_hours and data.effective_hours > data.total_hours:
         raise HTTPException(422, "Las horas efectivas no pueden superar las horas totales")
+    return v
 
 
 def check_duplicate(db: Session, data: schemas.CollectionIn, exclude_id: int | None, force: bool):
@@ -221,6 +222,39 @@ def check_duplicate(db: Session, data: schemas.CollectionIn, exclude_id: int | N
         q = q.where(models.Collection.id != exclude_id)
     if db.scalars(q).first():
         raise HTTPException(409, detail={"code": "duplicate", "message": "Ya existe un registro con la misma fecha, vehículo, ruta y conductor."})
+
+
+def check_daily_capacity(
+    db: Session,
+    data: schemas.CollectionIn,
+    vehicle: models.Vehicle,
+    current: models.Collection | None = None,
+):
+    q = select(models.Collection).where(
+        models.Collection.date == data.date,
+        models.Collection.vehicle_id == data.vehicle_id,
+        models.Collection.status == "activo",
+    )
+    if current:
+        q = q.where(models.Collection.id != current.id)
+    existing = list(db.scalars(q).unique())
+    existing_kg = sum(analytics.col_kg(c) for c in existing)
+    submitted_kg = sum(t.weight_kg or 0 for t in data.trips)
+    daily_kg = existing_kg + submitted_kg
+    if daily_kg <= vehicle.capacity_kg:
+        return
+
+    previous_daily_kg = existing_kg
+    if current and current.date == data.date and current.vehicle_id == data.vehicle_id:
+        previous_daily_kg += analytics.col_kg(current)
+    if current and previous_daily_kg > vehicle.capacity_kg and daily_kg <= previous_daily_kg:
+        return
+
+    raise HTTPException(
+        422,
+        f"El total recolectado por este vehículo el {data.date} sería {daily_kg:.1f} kg, "
+        f"por encima de su capacidad máxima de {vehicle.capacity_kg:.1f} kg.",
+    )
 
 
 def apply_data(c: models.Collection, data: schemas.CollectionIn):
@@ -262,8 +296,9 @@ def get_collection(cid: int, db: Session = Depends(get_db), _=Depends(current_us
 
 @col.post("", status_code=201)
 def create_collection(data: schemas.CollectionIn, force: bool = False, db: Session = Depends(get_db), user=Depends(can_write)):
-    validate_refs(db, data)
+    vehicle = validate_refs(db, data)
     check_duplicate(db, data, None, force)
+    check_daily_capacity(db, data, vehicle)
     c = models.Collection(created_by_id=user.id)
     apply_data(c, data)
     db.add(c)
@@ -278,8 +313,9 @@ def update_collection(cid: int, data: schemas.CollectionIn, force: bool = False,
     c = load(db, cid)
     if c.status == "anulado":
         raise HTTPException(400, "El registro está anulado")
-    validate_refs(db, data)
+    vehicle = validate_refs(db, data)
     check_duplicate(db, data, cid, force)
+    check_daily_capacity(db, data, vehicle, c)
     old = analytics.col_kg(c)
     apply_data(c, data)
     c.reviewed, c.reviewed_by_id, c.reviewed_at = False, None, None
